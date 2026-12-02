@@ -1,4 +1,4 @@
-# 한국 세법 플러그인 (korean-tax-plugin)
+# 한국 세법 플러그인: 박민수 회계사(Kernelspace) korean-tax-agent wrap
 
 Cursor 팀 마켓플레이스용 공개 플러그인이다. 한국 세법 질문에 **조문·판례·예규 원문**을 근거로 검토의견을 쓰도록, 공개 TaxDoctor MCP와 어댑터 스킬을 한 묶음으로 제공한다.
 
@@ -22,7 +22,7 @@ Cursor 팀 마켓플레이스용 공개 플러그인이다. 한국 세법 질문
    `https://github.com/vescape-ai/korean-tax-plugin`
 
 4. 공개 저장소라 별도 GitHub 권한 없이 가져와진다. (Cursor가 **Enable auto refresh**용 GitHub 연결을 요청하면 그 팀 사정에 맞게 정한다.)
-5. 파싱된 플러그인 `korean-tax`(표시 이름: 세법 검토 (TaxDoctor))를 확인한 뒤, **Add plugins from a repository**로 추가한다.
+5. 파싱된 플러그인 `korean-tax`(표시 이름: 한국 세법 검토 (박민수 korean-tax-agent wrap))를 확인한 뒤, **Add plugins from a repository**로 추가한다.
 6. **Marketplace access**를 정하고, 필요하면 **Enable auto refresh**를 켠 다음 저장한다.
 7. Cursor **Customize**에서 팀 마켓플레이스의 `korean-tax`를 찾아 설치한다. 설치 방식이 Default Off이면 각자 설치하고, Default On/Required는 관리자가 정한 대로 따라간다.
 

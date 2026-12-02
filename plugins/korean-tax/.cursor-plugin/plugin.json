@@ -1,12 +1,17 @@
 {
   "name": "korean-tax",
-  "displayName": "세법 검토 (TaxDoctor)",
+  "displayName": "한국 세법 검토 (박민수 korean-tax-agent wrap)",
   "version": "0.1.0",
-  "description": "한국 세법 질문에 조문·판례·예규 원문을 근거로 검토의견을 쓴다. TaxDoctor 공개 MCP와 어댑터 스킬을 포함한다. 실무 참고용이며 세무 자문이 아니다.",
+  "description": "박민수 회계사(Kernelspace)의 korean-tax-agent를 감싼(wrap) 플러그인. 원본 방법론을 고치지 않고 Cursor·Grok Bot용 어댑터 스킬과 TaxDoctor 공개 MCP 연결을 얹었다. 한국 세법 질문에 조문·판례·예규 원문을 근거로 검토의견을 쓴다. 원본: github.com/kernelspaces/korean-tax-agent (MIT © 2026 Kernelspace)",
   "author": {
-    "name": "Vescape"
+    "name": "박민수 회계사 (Kernelspace) — 원작, Vescape — wrap"
   },
   "license": "MIT",
-  "keywords": ["tax", "korea", "세법", "taxdoctor"],
+  "keywords": [
+    "tax",
+    "korea",
+    "세법",
+    "taxdoctor"
+  ],
   "repository": "https://github.com/vescape-ai/korean-tax-plugin"
 }
