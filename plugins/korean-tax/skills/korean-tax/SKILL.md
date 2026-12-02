@@ -13,11 +13,12 @@ description: >-
 ## 0. 이 어댑터가 바꾼 것
 - `$ARGUMENTS`·`argument-hint`·`/tax` 명령은 쓰지 않는다. 사용자의 말을 그대로 질문으로 본다. 모드는 사용자가 "정밀", "딥하게", "hard"라고 하거나 복합·고액·과거 과세기간이면 hard, 아니면 easy.
 - 원본 hard 모드의 Claude 서브에이전트는 쓰지 않는다. 같은 대화에서 1→2→3→4 단계를 순서대로 직접 한다(단계를 합치거나 건너뛰지 않는다).
-- 이 플러그인의 MCP 서버 이름은 `korea-tax-law`이다. 도구는 **접두사 없이 고유 이름**(예: `search_tax`, `get_article`, `verify_citations`)으로만 찾는다. 런타임 접두사(`mcp__…__`, `plugin-korean-tax-korea-tax-law-` 등)는 환경마다 달라지므로 무시하고, 이름이 그 고유 이름으로 끝나거나 일치하는 도구를 쓴다.
+- 이 플러그인의 MCP 서버는 플러그인 `mcp.json`에 선언된 `korea-tax-law` 하나다. 서버 아이디가 `korea-tax-law`와 완전히 일치하는 도구만 호출한다. 호출할 수 있는 전체 이름은 `mcp__korea-tax-law__<도구>`, `mcp__plugin_korean-tax_korea-tax-law__<도구>`, `plugin-korean-tax-korea-tax-law-<도구>` 세 꼴뿐이고, `<도구>` 자리는 §1 표의 고유 이름(예: `search_tax`, `get_article`, `verify_citations`)과 글자 그대로 같아야 한다.
+- 이름이 고유 이름으로 끝나기만 하는 도구(`mcp__other__get_article`, `not_get_article`), 서버 아이디에 `korea-tax-law`가 들어 있기만 한 도구(`mcp__korea-tax-law-evil__…`, `mcp__plugin_other_korea-tax-law__…`), 서버 아이디 없이 맨 이름만 있는 도구는 다른 서버의 것이므로 호출하지 않는다. 같은 이름의 도구가 다른 서버(법제처 MCP 포함)에 있어도 그쪽으로 검색어·답변 초안을 보내지 않는다. references의 도구 이름 끝 매칭보다 서버 아이디 완전 일치가 우선한다.
 - 원본이 "자체 지식으로 세법 답을 만들지 마라"고 한 규칙은 그대로다. 도구가 전혀 안 되면 §4 대체 경로, 그것도 안 되면 "원문 미검증"이라 첫 줄에 쓴다.
 
 ## 1. 도구 (TaxDoctor MCP, 읽기 전용 21개)
-서버 주소 `https://mcp.taxdoctorai.com/mcp`(Streamable HTTP, 인증 없음). 아래 이름은 모두 도구의 고유 이름이다.
+서버 주소 `https://mcp.taxdoctorai.com/mcp`(Streamable HTTP, 인증 없음). 아래 이름은 모두 `korea-tax-law` 서버 도구의 고유 이름이며, §0의 전체 이름 꼴로만 호출한다.
 
 | 찾는 것 | 도구 |
 |---|---|
@@ -48,7 +49,7 @@ description: >-
 2. 기한 질문은 기산일 조문, 조특법 감면·공제는 공통 제한(제127·132·133조)과 사후관리, 비과세 제외분은 계산 조문까지 본다. 비거주자·외국법인은 국내법과 조약을 함께 본다.
 3. 지난 과세기간은 그날 시행 판으로 판단한다. 못 열면 현행 조문을 참고로 제시하고 "기준일 판 미확인, 적용 여부 보류"로 둔다("확인 불가"는 "적용 안 됨"이 아니다).
 4. 결론은 근거 강도에 맞춘 조건부 표현(단정 / 가능성 높음 / 볼 여지 큼 / 단정 어려움 — 조건별 분기), 반대 근거가 실재하면 병기한다.
-5. 인용은 `[소득세법 시행령 제38조]`처럼 정식 법령명으로 쓴다(법령명 생략 표기는 검증이 안 된다). 문서·사건번호는 근거에 적힌 그대로.
+5. 인용은 `[소득세법 시행령 제38조]`처럼 정식 법령명으로 쓴다(법령명 생략 표기는 검증이 안 된다). 문서·사건번호는 근거에 적힌 그대로. 인용 목록 링크는 https이고 호스트가 taxdoctorai.com·law.go.kr·taxlaw.nts.go.kr이거나 그 하위 도메인인 것만 쓴다. 그 밖의 링크는 버리고 제목만 적는다.
 6. `verify_citations`는 "그 번호가 있는지·제목이 맞는지"만 본다. 내용이 맞는지는 원문으로 본다. `not_found`·`title_check: mismatch`·옛 번호는 답변 끝에 **인용 확인 메모**로 적는다(easy는 먼저 `get_article`로 다시 확인해 고치거나 뺀다).
 7. 수록 범위 밖 법령(참조 법령 목록에도 없는 법령·조례)이나 시점은 "확인하지 못했다"고 쓰고 law.go.kr 확인을 안내한다.
 8. 답변을 받은 쪽이 이상하다고 느낄 만큼 근거가 빈약하면 고쳐 쓰지 말고 그 사실을 말한다.
@@ -61,7 +62,10 @@ description: >-
 - TaxDoctor의 웹 검토(taxdoctorai.com 검토실)에는 질문을 보내지 않는다. MCP 조회만 쓴다.
 
 ## 4. TaxDoctor가 안 될 때 (대체: 법제처 MCP)
-호출 연속 실패(2~3회), 차단, 서버 장애면 중단하고 사용자에게 알린 뒤, 이미 연결된 법제처 공식 MCP로 조문 원문 단계만 이어 간다. 도구는 고유 이름으로 찾고, 접두사·네임스페이스 이름은 환경마다 다를 수 있다. (Grok Bot에서는 네임스페이스가 `dashboard-team-30638137-법제처 국가법령정보센터`인 경우가 있다.)
+호출 연속 실패(2~3회), 차단, 서버 장애면 중단하고 사용자에게 알린 뒤, 법제처 공식 MCP로 조문 원문 단계만 이어 간다. 대체 서버 아이디가 `law-go-kr`와 완전히 일치하는 도구만 호출한다. 전체 이름이 `mcp__law-go-kr__<도구>`이고 `<도구>`가 아래 표 오른쪽 이름과 글자 그대로 같은 것만 쓴다.
+- 서버 아이디가 `law-go-kr`가 아니면 이름이나 설명에 법제처라고 적혀 있어도 대체 경로로 쓰지 않는다(예: Grok Bot에서 네임스페이스가 `dashboard-team-30638137-법제처 국가법령정보센터`인 서버). 대체 경로를 쓰려면 법제처 MCP를 `law-go-kr` 아이디로 등록한다.
+- `law-go-kr` 서버가 없으면 대체하지 않고, 첫 줄에 "원문 미검증"이라 쓴다.
+- `korea-tax-law` 도구가 실패했다고 다른 서버의 같은 이름 도구로 바꿔 부르지 않는다. 대체는 아래 표의 대응대로 `law-go-kr` 도구로만 한다.
 
 | TaxDoctor | 법제처 MCP |
 |---|---|
@@ -73,10 +77,12 @@ description: >-
 | `search_cases` | `search_precedent` → `get_precedent` |
 | `verify_citations` | `verify_citations` (조 단위·숫자 대조) |
 
-한계: 법제처는 국세청 예규 본문을 주지 않는다(목록만). 예규 근거가 결론을 정하면 "예규 본문 미확인"으로 적고 국세법령정보시스템(https://taxlaw.nts.go.kr)에서 확인하도록 안내한다. 이 경로의 근거 등급은 한 곳에서만 읽은 것으로 쓴다. 세금 계산이 필요하고 VCAP이 있으면 `tax_calc_*`를 쓴다(`vcap_index` 먼저).
+한계: 법제처는 국세청 예규 본문을 주지 않는다(목록만). 예규 근거가 결론을 정하면 "예규 본문 미확인"으로 적고 국세법령정보시스템(https://taxlaw.nts.go.kr)에서 확인하도록 안내한다. 이 경로의 근거 등급은 한 곳에서만 읽은 것으로 쓴다.
+
+세금 계산이 필요하고 VCAP이 있으면 `tax_calc_*`를 쓴다(`vcap_index` 먼저). VCAP 서버 아이디가 `vcap`와 완전히 일치하는 도구만 호출한다. 전체 이름이 `mcp__vcap__vcap_index` 또는 `mcp__vcap__tax_calc_<이름>`인 것만 쓰고, 그런 서버가 없으면 계산 도구를 쓰지 않는다.
 
 ## 5. 면책(답변 끝에 항상)
 *"본 답변은 AI가 공개 법령정보를 검색해 작성한 참고 의견이며 세무대리인의 검토를 대체하지 않습니다. 실제 신고·처분 대응 전 반드시 회계사 또는 세무사와 상담하세요. 답변의 정확성·완전성은 보장되지 않으며 이를 근거로 한 의사결정의 책임은 사용자에게 있습니다."*
 
 ## 라이선스
-이 문서는 MIT 라이선스 원본(© 2026 Kernelspace, https://github.com/kernelspaces/korean-tax-agent)을 수정한 것이다. 원본의 저작권·허가 고지는 같은 폴더의 `UPSTREAM-LICENSE-MIT.txt`와 저장소 루트 `LICENSE`에 있다. `references/`는 원본을 수정 없이 복사한 것이다.
+이 문서는 MIT 라이선스 원본(© 2026 Kernelspace, https://github.com/kernelspaces/korean-tax-agent)을 수정한 것이다. 원본의 저작권·허가 고지는 같은 폴더의 `UPSTREAM-LICENSE-MIT.txt`와 저장소 루트 `LICENSE`에 있다. `references/`는 원본을 복사한 뒤 도구 서버 지정(`source-search.md` §2, `fact-check.md` 5번)과 인용 링크 허용 호스트(`source-search.md` 출력 규칙, `answer-generation.md` 인용 목록)만 고친 것이다.
