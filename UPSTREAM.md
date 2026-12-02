@@ -19,9 +19,9 @@
 | `plugins/korean-tax/skills/korean-tax/references/` | 원본 `skills/tax/references/*.md`를 수정 없이 복사한 것. |
 | `plugins/korean-tax/mcp.json` | 원본 `.mcp.json`과 같은 원격 서버를 Cursor 플러그인 형식으로 적은 것. |
 
-## 갱신 방법 (수동, 루틴 없음)
+## 갱신 방법
 
-원본이 바뀌었을 때만, 아래를 사람이 실행한다. 자동 갱신 루틴은 두지 않는다.
+원본 새 커밋 확인은 Vescape 쪽 에이전트가 주 1회 하고, 바뀌었을 때만 아래 절차로 PR을 올린다. 사람이 직접 해도 절차는 같다.
 
 1. 원본을 받아 원하는 커밋을 고른다.
 

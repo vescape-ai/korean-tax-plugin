@@ -1,6 +1,6 @@
 # 한국 세법 플러그인 (korean-tax-plugin)
 
-Cursor 팀 마켓플레이스용 비공개 플러그인이다. 한국 세법 질문에 **조문·판례·예규 원문**을 근거로 검토의견을 쓰도록, 공개 TaxDoctor MCP와 어댑터 스킬을 한 묶음으로 제공한다.
+Cursor 팀 마켓플레이스용 공개 플러그인이다. 한국 세법 질문에 **조문·판례·예규 원문**을 근거로 검토의견을 쓰도록, 공개 TaxDoctor MCP와 어댑터 스킬을 한 묶음으로 제공한다.
 
 - MCP: `https://mcp.taxdoctorai.com/mcp` (Streamable HTTP, 인증·API 키 없음, 읽기 전용). 플러그인 안 서버 이름은 `korea-tax-law`.
 - 스킬: `plugins/korean-tax/skills/korean-tax/` — kernelspaces/korean-tax-agent의 Claude 스킬을 Cursor에 맞게 고친 어댑터. 원본 판단 규칙(근거 우선, 시점 판, 인용 검증, 면책)은 유지한다.
@@ -9,7 +9,7 @@ Cursor 팀 마켓플레이스용 비공개 플러그인이다. 한국 세법 질
 
 답변은 **실무 참고용이며 세무 자문이 아니다.**
 
-이 저장소를 공식 Cursor 마켓플레이스에 올리지 않는다. 팀 대시보드에서 비공개로 가져온다.
+공개 저장소라 어느 Cursor 팀이든 자기 대시보드에서 이 URL로 가져올 수 있다. GitHub 권한이나 앱 설치는 필요 없다. 공식 Cursor 마켓플레이스에는 올리지 않았다.
 
 ## 설치 (대시보드에서 가져오기)
 
@@ -21,9 +21,9 @@ Cursor 팀 마켓플레이스용 비공개 플러그인이다. 한국 세법 질
 
    `https://github.com/vescape-ai/korean-tax-plugin`
 
-4. Cursor가 GitHub 연결이나 **Cursor GitHub App**의 이 비공개 저장소 접근을 요청하면 허용한다. 비공개 저장소를 가져오거나 **Enable auto refresh**를 켜려면 앱이 이 저장소를 읽을 수 있어야 한다.
+4. 공개 저장소라 별도 GitHub 권한 없이 가져와진다. (Cursor가 **Enable auto refresh**용 GitHub 연결을 요청하면 그 팀 사정에 맞게 정한다.)
 5. 파싱된 플러그인 `korean-tax`(표시 이름: 세법 검토 (TaxDoctor))를 확인한 뒤, **Add plugins from a repository**로 추가한다.
-6. **Marketplace access**를 정하고, 필요하면 **Enable auto refresh**를 켠 다음 저장한다. 팀원이 GitHub 권한이 없어도 쓰게 하려면 Marketplace Settings에서 **Serve marketplace from Cursor**(또는 같은 의미의 동기화 복사본 제공)를 켠다.
+6. **Marketplace access**를 정하고, 필요하면 **Enable auto refresh**를 켠 다음 저장한다.
 7. Cursor **Customize**에서 팀 마켓플레이스의 `korean-tax`를 찾아 설치한다. 설치 방식이 Default Off이면 각자 설치하고, Default On/Required는 관리자가 정한 대로 따라간다.
 
 가져온 뒤에는 이 저장소의 커넥터를 다른 방식으로 다시 추가할 필요가 없다. MCP는 플러그인 `mcp.json`으로 들어온다. 인증 값은 없다.
@@ -51,7 +51,7 @@ TaxDoctor 방침에 따르면 `search_articles`의 **실무 용어 검색**은 �
 
 ## 원본 갱신
 
-절차는 `UPSTREAM.md`에 있다. 자동 갱신 루틴은 두지 않는다. 요지만 적으면 다음과 같다.
+절차는 `UPSTREAM.md`에 있다. 원본 새 커밋 확인은 Vescape 쪽 에이전트가 주 1회 하고, 바뀌면 PR로 올린다. 요지만 적으면 다음과 같다.
 
 1. 원본 저장소를 받아 새 커밋을 고른다.
 2. `.git`을 빼고 `upstream/korean-tax-agent/`를 교체하고 `upstream/SHA`와 `UPSTREAM.md`의 SHA를 고친다.
