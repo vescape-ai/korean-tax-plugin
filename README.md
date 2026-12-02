@@ -45,7 +45,9 @@ TaxDoctor 방침에 따르면 `search_articles`의 **실무 용어 검색**은 �
 
 ## TaxDoctor가 안 될 때 (법제처 MCP)
 
-호출이 연속 실패하거나 차단·장애면 사용자에게 알린 뒤, 이미 연결된 **법제처 공식 MCP**(법령 원문·판례)로 조문 조회만 이어 간다. 법제처는 **국세청 예규 본문을 주지 않는다.** 예규가 결론을 가르면 "예규 본문 미확인"으로 적고 [국세법령정보시스템](https://taxlaw.nts.go.kr)에서 확인하도록 안내한다.
+호출이 연속 실패하거나 차단·장애면 사용자에게 알린 뒤, **법제처 공식 MCP**(법령 원문·판례)로 조문 조회만 이어 간다. 스킬은 서버 아이디가 정확히 `law-go-kr`인 서버의 도구만 대체로 부르므로, 대체 경로를 쓰려면 법제처 MCP를 그 아이디로 등록한다. 없으면 대체하지 않고 "원문 미검증"으로 답한다. 세금 계산용 VCAP도 같은 방식으로 서버 아이디가 정확히 `vcap`일 때만 쓴다.
+
+스킬은 TaxDoctor 도구도 서버 아이디가 정확히 `korea-tax-law`인 것만 부른다. 다른 MCP가 `get_article`·`verify_citations` 같은 같은 이름의 도구를 내놓아도 그쪽으로 검색어나 답변 초안을 보내지 않는다. 인용 목록 링크는 taxdoctorai.com·law.go.kr·taxlaw.nts.go.kr(https, 하위 도메인 포함)만 남긴다. 법제처는 **국세청 예규 본문을 주지 않는다.** 예규가 결론을 가르면 "예규 본문 미확인"으로 적고 [국세법령정보시스템](https://taxlaw.nts.go.kr)에서 확인하도록 안내한다.
 
 도구 대응과 세부 규칙은 스킬 `SKILL.md` §4를 따른다.
 
@@ -55,7 +57,7 @@ TaxDoctor 방침에 따르면 `search_articles`의 **실무 용어 검색**은 �
 
 1. 원본 저장소를 받아 새 커밋을 고른다.
 2. `.git`을 빼고 `upstream/korean-tax-agent/`를 교체하고 `upstream/SHA`와 `UPSTREAM.md`의 SHA를 고친다.
-3. `references/`가 바뀌었으면 수정 없이 다시 복사한다.
+3. `references/`가 바뀌었으면 다시 복사하고, `UPSTREAM.md`의 "references 고정 수정"(도구 서버 지정·인용 링크 허용 호스트)을 다시 반영한다.
 4. 어댑터 `SKILL.md`는 덮어쓰지 않고, 필요한 규칙 변경만 손으로 반영한다.
 
 ## 저장소 구조
@@ -66,7 +68,7 @@ plugins/korean-tax/
   .cursor-plugin/plugin.json
   mcp.json                               # korea-tax-law → TaxDoctor MCP
   skills/korean-tax/SKILL.md             # 어댑터
-  skills/korean-tax/references/          # 원본 참고 문서 (수정 없음)
+  skills/korean-tax/references/          # 원본 참고 문서 (도구 서버 지정·링크 허용 호스트만 수정)
 upstream/korean-tax-agent/               # 원본 통째 복사 (수정 없음)
 UPSTREAM.md
 LICENSE
