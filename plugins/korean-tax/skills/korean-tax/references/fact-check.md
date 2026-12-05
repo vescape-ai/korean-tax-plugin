@@ -40,8 +40,10 @@ possible_mismatch}` 형태다. `retrieval`이 `graph`면 조문과 검증된 인
 4. **논리 비약 점검**: "정의 조문이 있다 → 따라서 이 사안은 ~이다" 같은 중간 논증
    누락을 note에 명시.
 5. **인용 실존·시점 검증**: 채택된 근거의 조문·판례·문서번호를 한 덩어리 텍스트로
-   모아 TaxDoctor 세법 MCP의 `verify_citations`(도구 이름이 그렇게 끝나는 것)에 한 번
-   넣는다. 번호가 실제로 있는지만 보는 도구다 — 내용 일치는 `original_text`로 직접 본다.
+   모아 TaxDoctor 세법 MCP(`korea-tax-law`)의 `verify_citations`에 한 번 넣는다.
+   이 도구는 `korea-tax-law` 서버(URL `https://mcp.taxdoctorai.com/mcp`)와 정확히 일치하는 서버만 호출한다.
+   다른 서버의 같은 이름 도구는 호출하지 않는다.
+   번호가 실제로 있는지만 보는 도구다 — 내용 일치는 `original_text`로 직접 본다.
    - `not_found`·`title_check: mismatch` → 그 근거의 strength를 낮추고 note에 기록
    - `current_number`·`moved_hint` → 옛 번호이거나 최근 번호가 옮겨진 조문. note에 현행 번호 병기
    - 판례 `history`에 파기환송·상급심 변경이 있으면 what_conflicts 또는 note에 반영
