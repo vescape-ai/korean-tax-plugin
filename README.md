@@ -43,11 +43,15 @@ TaxDoctor 방침에 따르면 `search_articles`의 **실무 용어 검색**은 �
 
 직접 도구를 호출할 때도 같은 규칙을 지킨다.
 
-## TaxDoctor가 안 될 때 (법제처 MCP)
+## 도구를 부르는 서버
 
-호출이 연속 실패하거나 차단·장애면 사용자에게 알린 뒤, 이미 연결된 **법제처 공식 MCP**(법령 원문·판례)로 조문 조회만 이어 간다. 법제처는 **국세청 예규 본문을 주지 않는다.** 예규가 결론을 가르면 "예규 본문 미확인"으로 적고 [국세법령정보시스템](https://taxlaw.nts.go.kr)에서 확인하도록 안내한다.
+스킬은 이 플러그인 `mcp.json`의 `korea-tax-law`(`https://mcp.taxdoctorai.com/mcp`)와 정확히 일치하는 서버만 호출한다. 다른 MCP 서버에 이름이 같은 도구가 있어도 부르지 않고, 그 응답을 원문으로 인용하지 않는다.
 
-도구 대응과 세부 규칙은 스킬 `SKILL.md` §4를 따른다.
+## TaxDoctor가 안 될 때
+
+호출이 연속 실패하거나 차단·장애면 검색을 멈추고 사용자에게 알린다. 다른 서버로 대신 조회하지 않는다. 답변 첫 줄에 "원문 미검증"을 쓰고, 조문·판례는 [국가법령정보센터](https://www.law.go.kr), 예규는 [국세법령정보시스템](https://taxlaw.nts.go.kr)에서 확인하도록 안내한다.
+
+법제처 MCP를 대체 경로로 쓰려면 그 서버를 플러그인 `mcp.json`에 고정 URL로 등록하고 스킬 `SKILL.md` §4에 서버 키와 URL을 적어야 한다.
 
 ## 원본 갱신
 
@@ -66,7 +70,7 @@ plugins/korean-tax/
   .cursor-plugin/plugin.json
   mcp.json                               # korea-tax-law → TaxDoctor MCP
   skills/korean-tax/SKILL.md             # 어댑터
-  skills/korean-tax/references/          # 원본 참고 문서 (수정 없음)
+  skills/korean-tax/references/          # 원본 참고 문서 (서버 고정 문장만 수정)
 upstream/korean-tax-agent/               # 원본 통째 복사 (수정 없음)
 UPSTREAM.md
 LICENSE

@@ -16,7 +16,7 @@
 |---|---|
 | `upstream/korean-tax-agent/` | 원본을 해당 커밋에서 그대로 복사한 것. 여기 파일은 직접 고치지 않는다. |
 | `plugins/korean-tax/skills/korean-tax/SKILL.md` | 원본 `skills/tax/SKILL.md`를 Cursor/Grok Bot에 맞게 고친 어댑터. |
-| `plugins/korean-tax/skills/korean-tax/references/` | 원본 `skills/tax/references/*.md`를 수정 없이 복사한 것. |
+| `plugins/korean-tax/skills/korean-tax/references/` | 원본 `skills/tax/references/*.md`를 복사하고, 도구를 `korea-tax-law` 서버로 고정하는 문장(`source-search.md` §2 첫 문단, `fact-check.md` §3의 5번)만 고친 것. |
 | `plugins/korean-tax/mcp.json` | 원본 `.mcp.json`과 같은 원격 서버를 Cursor 플러그인 형식으로 적은 것. |
 
 ## 갱신 방법
@@ -43,7 +43,7 @@
 
 3. `upstream/SHA`와 이 문서의 기준 커밋을 새 SHA로 고친다. 날짜도 적는다.
 
-4. 원본 `skills/tax/references/*.md`가 바뀌었으면, 그 파일만 `plugins/korean-tax/skills/korean-tax/references/`에 다시 복사한다. 내용을 수정하지 않는다. `UPSTREAM-LICENSE-MIT.txt`가 원본 LICENSE와 같은지 확인한다.
+4. 원본 `skills/tax/references/*.md`가 바뀌었으면, 그 파일만 `plugins/korean-tax/skills/korean-tax/references/`에 다시 복사한다. 복사한 뒤 도구를 이름 끝·접두사로 고르라는 문장은 지우고, `korea-tax-law` 서버(`https://mcp.taxdoctorai.com/mcp`)와 정확히 일치하는 서버만 호출한다는 문장으로 바꾼다(지금 판의 `source-search.md` §2 첫 문단, `fact-check.md` §3의 5번). 그 밖의 내용은 수정하지 않는다. `UPSTREAM-LICENSE-MIT.txt`가 원본 LICENSE와 같은지 확인한다.
 
 5. 어댑터 `SKILL.md`는 덮어쓰지 않는다. 원본 스킬이 규칙을 바꿨으면 차이를 읽고 어댑터에 필요한 부분만 손으로 반영한다.
 

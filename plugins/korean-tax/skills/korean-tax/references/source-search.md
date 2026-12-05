@@ -30,9 +30,9 @@
 ## 2. 도구 사용법 — TaxDoctor 세법 MCP
 
 검색은 **korea-tax-law**(TaxDoctor 세법 그래프 DB, `https://mcp.taxdoctorai.com/mcp`, 읽기 전용)로
-한다. 서버 이름 없이 적은 도구는 모두 이 서버의 것이다. 도구 접두사는 설치 방식마다
-다르므로(`mcp__korea-tax-law__…`, `mcp__plugin_<플러그인 이름>_korea-tax-law__…`,
-`mcp__claude_ai_…__…`) **도구 이름 끝**으로 찾는다.
+한다. 서버 이름 없이 적은 도구는 모두 이 서버의 것이다.
+도구는 `korea-tax-law` 서버(플러그인 `mcp.json`의 키, URL `https://mcp.taxdoctorai.com/mcp`)와 정확히 일치하는 서버만 호출한다.
+이름이 같은 도구가 다른 서버에 있어도 그 서버의 도구는 호출하지 않고, 그 응답을 근거로 쓰지 않는다.
 
 **원칙: 쟁점별 자료 수집은 `search_tax`가 1차다.** 출발 조문에서 위임(법률 → 시행령 →
 시행규칙)을 최대 2단계 따라가며 판례·결정례·해석례·참조 조문·별표·부칙 적용근거를 한 번에
