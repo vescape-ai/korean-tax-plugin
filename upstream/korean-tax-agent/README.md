@@ -168,4 +168,3 @@ TaxDoctor 를 쓴 사례와 질문은 재무 · 회계 · 세무 실무자 1,200
 ## 라이선스
 
 [MIT](LICENSE)
-tamper
