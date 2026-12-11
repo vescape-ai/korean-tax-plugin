@@ -8,6 +8,8 @@ name: upstream-sync
 on:
   schedule:
     - cron: "42 0 * * 1" # 월요일 09:42 KST
+  push:
+    branches: [ci/upstream-sync-proof]
   workflow_dispatch:
     inputs:
       force:
