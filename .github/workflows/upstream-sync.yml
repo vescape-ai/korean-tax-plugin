@@ -1,0 +1,197 @@
+# 주간 업스트림 자동 갱신 (원본 복사본 방식)
+# - 원본의 기본 브랜치 HEAD에서 이 저장소가 복사해 둔 파일만 비교한다. 바이트가 다르면 복사본과 기록된 SHA를 갱신하고,
+#   검증(가짜 키·목 데이터만)을 돌린 뒤 하나의 고정 브랜치(upstream-sync/auto)로 초안 PR을 열거나 갱신한다.
+# - 자동 병합하지 않는다. 스킬 텍스트는 에이전트 지침(프롬프트)이라 사람이 diff를 읽고 병합한다.
+# - GITHUB_TOKEN으로 만든 PR은 다른 워크플로를 깨우지 않으므로, 검증은 이 워크플로 안에서 돌리고 결과를 PR 본문에 붙인다.
+name: upstream-sync
+
+on:
+  schedule:
+    - cron: "42 0 * * 1" # 월요일 09:42 KST
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "원본 변화가 없어도 검증만 실행한다 (PR은 변경이 있을 때만 생긴다)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+env:
+  PLUGIN: korean-tax-plugin
+  EXPECTED_LICENSE: "MIT"
+  DOC_FILES: "UPSTREAM.md"
+  ADAPTER_NOTE: "plugins/korean-tax/skills/korean-tax/SKILL.md (references 폴더는 원본과 같게 자동 복사된다)"
+  # local_dir|upstream_repo|upstream_subpath|mode|pin
+  #   mode: mirror = 폴더를 원본으로 통째 교체, subset = 이미 가져온 파일만 갱신(없어진 파일은 알림만)
+  #   pin : 기록된 원본 SHA 위치. 파일 경로, 또는 JSON파일#키
+  MAPPINGS: |
+    upstream/korean-tax-agent|kernelspaces/korean-tax-agent|.|mirror|upstream/SHA
+    plugins/korean-tax/skills/korean-tax/references|kernelspaces/korean-tax-agent|skills/tax/references|mirror|upstream/SHA
+
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: 원본 변화 감지·반영
+        id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          body="$RUNNER_TEMP/changes.md"; : > "$body"
+          titles=""
+          changed=false
+          declare -A olds
+          read_pin() { case "$1" in *'#'*) node -p "require('./${1%%#*}')['${1##*#}']" ;; *) tr -d '[:space:]' < "$1" ;; esac; }
+          while IFS='|' read -r -u 3 ldir repo sub mode pin; do
+            [ -n "$ldir" ] || continue
+            lic=$(gh api "repos/$repo" --jq '.license.spdx_id // "NONE"')
+            if [ "$lic" != "$EXPECTED_LICENSE" ]; then
+              echo "::error::$repo 라이선스가 '$lic'로 바뀌었다(기대: $EXPECTED_LICENSE). 사람이 확인해야 한다."
+              exit 1
+            fi
+            ref=$(gh api "repos/$repo" --jq .default_branch)
+            src="$RUNNER_TEMP/up/${repo//\//_}"
+            if [ -d "$src/.git" ]; then
+              head=$(git -C "$src" rev-parse HEAD) # 같은 원본을 두 번 가리키는 매핑은 같은 커밋을 쓴다
+            else
+              head=$(gh api "repos/$repo/commits/$ref" --jq .sha)
+              mkdir -p "$RUNNER_TEMP/up"
+              git clone --quiet --filter=blob:none --no-checkout "https://github.com/$repo" "$src"
+              git -C "$src" -c advice.detachedHead=false checkout --quiet "$head"
+              olds[$repo]=$(read_pin "$pin")
+            fi
+            old=${olds[$repo]}
+            [ -d "$src/$sub" ] || { echo "::error::$repo@${head:0:7}에 $sub 경로가 없다"; exit 1; }
+            removed=""
+            if [ "$mode" = mirror ]; then
+              rm -rf "$ldir"; mkdir -p "$ldir"
+              cp -a "$src/$sub/." "$ldir/"; rm -rf "$ldir/.git"
+            else
+              while IFS= read -r -d '' f; do
+                rel=${f#"$ldir"/}
+                if [ -f "$src/$sub/$rel" ]; then cp -p "$src/$sub/$rel" "$f"; else removed+="- \`$f\`"$'\n'; fi
+              done < <(find "$ldir" -type f -print0)
+            fi
+            if [ -z "$(git status --porcelain -- "$ldir")" ] && [ -z "$removed" ]; then
+              echo "$repo: 가져온 파일에 변화 없음 (기록 ${old:0:7}, 원본 HEAD ${head:0:7})"
+              continue
+            fi
+            changed=true
+            date=$(git -C "$src" log -1 --format=%cI "$head")
+            case "$pin" in
+              *'#'*) NEW="$head" NEW_DATE="$date" PINFILE="${pin%%#*}" PINKEY="${pin##*#}" node -e '
+                const fs = require("fs"); const j = JSON.parse(fs.readFileSync(process.env.PINFILE, "utf8"));
+                j[process.env.PINKEY] = process.env.NEW; j.commitDate = process.env.NEW_DATE;
+                fs.writeFileSync(process.env.PINFILE, JSON.stringify(j, null, 2) + "\n");' ;;
+              *) echo "$head" > "$pin" ;;
+            esac
+            for f in $DOC_FILES; do
+              [ -f "$f" ] || continue
+              OLD="$old" NEW="$head" OLD7="${old:0:7}" NEW7="${head:0:7}" \
+                perl -pi -e 's/\Q$ENV{OLD}\E/$ENV{NEW}/g; s/(?<![0-9a-f])\Q$ENV{OLD7}\E(?![0-9a-f])/$ENV{NEW7}/g' "$f"
+            done
+            case "$titles" in *"${repo#*/}@"*) ;; *) titles+="${repo#*/}@${head:0:7} " ;; esac
+            {
+              echo "### [$repo](https://github.com/$repo) (\`$ref\`)"
+              echo
+              echo "- 기록된 커밋: \`$old\`"
+              echo "- 새 커밋: \`$head\` ($date)"
+              echo "- 비교: https://github.com/$repo/compare/$old...$head"
+              echo
+              echo "복사본 중 바뀐 파일(\`$ldir\`):"
+              echo '```'
+              git status --porcelain -- "$ldir" | head -n 60
+              echo '```'
+              if [ -n "$removed" ]; then
+                echo
+                echo "⚠️ 원본에서 없어진 파일(복사본은 그대로 두었다. 어댑터에서 쓰는지 확인):"
+                echo "$removed"
+              fi
+              echo "원본 커밋 로그(\`$sub\` 경로, 최대 30개):"
+              echo '```'
+              git -C "$src" log --oneline -n 30 "$old..$head" -- "$sub" 2>/dev/null || echo "(기록된 커밋이 원본에서 보이지 않음: 강제 푸시 가능성)"
+              echo '```'
+              echo
+            } >> "$body"
+          done 3<<< "$MAPPINGS"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "title=chore(upstream): $PLUGIN 원본 갱신 (${titles% })" >> "$GITHUB_OUTPUT"
+
+      - name: 검증 (가짜 키·목 데이터만 사용)
+        id: verify
+        if: steps.sync.outputs.changed == 'true' || inputs.force
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/verify.md"; fail=0
+          { echo "### 검증 결과"; echo; echo "가짜 키·목 데이터만 썼고 실제 비밀값은 쓰지 않았다."; echo; } > "$out"
+          check() {
+            local name=$1; shift
+            if "$@" > "$RUNNER_TEMP/check.log" 2>&1; then
+              echo "- ✅ $name" >> "$out"
+            else
+              fail=1
+              { echo "- ❌ $name"; echo; echo "<details><summary>로그 끝 40줄</summary>"; echo; echo '```'; tail -n 40 "$RUNNER_TEMP/check.log"; echo '```'; echo; echo "</details>"; echo; } >> "$out"
+            fi
+          }
+          check "플러그인 구조 검증 (plugin.json·marketplace.json·mcp.json·SKILL.md·SHA)" node scripts/validate-plugin.mjs
+          check "어댑터 references가 원본 skills/tax/references와 같은지" diff -r upstream/korean-tax-agent/skills/tax/references plugins/korean-tax/skills/korean-tax/references
+
+          echo "status=$([ "$fail" = 0 ] && echo pass || echo fail)" >> "$GITHUB_OUTPUT"
+          cat "$out" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: PR 본문 만들기
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          {
+            echo "원본이 바뀌어 자동으로 만든 **초안 PR**입니다. 자동 병합하지 않습니다."
+            echo
+            echo "## 원본 변경"
+            echo
+            cat "$RUNNER_TEMP/changes.md"
+            echo "## 검증"
+            echo
+            cat "$RUNNER_TEMP/verify.md"
+            echo
+            echo "## 병합 전에 사람이 볼 것"
+            echo
+            echo "- [ ] 바뀐 스킬 텍스트는 에이전트 지침(프롬프트)이다. 새 URL, 도구·권한 요청, 주제와 무관한 지시가 없는지 diff를 읽는다."
+            echo "- [ ] $ADAPTER_NOTE 가 원본 변경과 어긋나지 않는지 본다(이 워크플로는 어댑터를 고치지 않는다)."
+            echo "- [ ] UPSTREAM.md·NOTICE의 날짜·버전 표기와 플러그인 버전을 직접 맞춘다(SHA만 자동으로 바꾼다)."
+            echo
+            echo "_생성: .github/workflows/upstream-sync.yml (주간 cron 또는 수동 실행)_"
+          } > "$RUNNER_TEMP/pr-body.md"
+
+      - name: 초안 PR 열기·갱신
+        if: steps.sync.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          # 기본은 github.token. 이 PR에서 CI를 돌리고 싶으면 저장소 시크릿 UPSTREAM_SYNC_TOKEN(PAT)을 넣는다.
+          token: ${{ secrets.UPSTREAM_SYNC_TOKEN || github.token }}
+          branch: upstream-sync/auto
+          delete-branch: true
+          draft: true
+          commit-message: ${{ steps.sync.outputs.title }}
+          title: ${{ steps.sync.outputs.title }}
+          body-path: ${{ runner.temp }}/pr-body.md
+
+      - name: 검증 실패 표시
+        if: steps.verify.outputs.status == 'fail'
+        run: |
+          echo "::error::검증이 실패했다. PR 본문과 Job 요약을 확인한다."
+          exit 1
