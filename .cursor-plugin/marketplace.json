@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "박민수 회계사(Kernelspace) korean-tax-agent wrap: 한국 세법 검토",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "plugins": [
     {
