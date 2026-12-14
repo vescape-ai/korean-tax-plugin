@@ -1,6 +1,8 @@
 # 주간 업스트림 자동 갱신 (원본 복사본 방식)
 # - 원본의 기본 브랜치 HEAD에서 이 저장소가 복사해 둔 파일만 비교한다. 바이트가 다르면 복사본과 기록된 SHA를 갱신하고,
 #   검증(가짜 키·목 데이터만)을 돌린 뒤 하나의 고정 브랜치(upstream-sync/auto)로 초안 PR을 열거나 갱신한다.
+# - references는 원본을 그대로 복사한 뒤 patches/references.patch(도구를 korea-tax-law 서버에만 묶는 보안 수정)를 덧댄다.
+#   덧대기가 실패하면 보안 수정이 조용히 사라지지 않도록 PR을 만들지 않고 실행을 실패시킨다.
 # - 자동 병합하지 않는다. 스킬 텍스트는 에이전트 지침(프롬프트)이라 사람이 diff를 읽고 병합한다.
 # - GITHUB_TOKEN으로 만든 PR은 다른 워크플로를 깨우지 않으므로, 검증은 이 워크플로 안에서 돌리고 결과를 PR 본문에 붙인다.
 name: upstream-sync
@@ -27,13 +29,14 @@ env:
   PLUGIN: korean-tax-plugin
   EXPECTED_LICENSE: "MIT"
   DOC_FILES: "UPSTREAM.md"
-  ADAPTER_NOTE: "plugins/korean-tax/skills/korean-tax/SKILL.md (references 폴더는 원본과 같게 자동 복사된다)"
-  # local_dir|upstream_repo|upstream_subpath|mode|pin
+  ADAPTER_NOTE: "plugins/korean-tax/skills/korean-tax/SKILL.md (references 폴더는 원본 복사 뒤 patches/references.patch를 자동으로 덧댄다)"
+  # local_dir|upstream_repo|upstream_subpath|mode|pin|patch
   #   mode: mirror = 폴더를 원본으로 통째 교체, subset = 이미 가져온 파일만 갱신(없어진 파일은 알림만)
   #   pin : 기록된 원본 SHA 위치. 파일 경로, 또는 JSON파일#키
+  #   patch: 선택. 복사 직후 저장소 루트에서 git apply 할 패치(우리 보안 수정). 실패하면 실행을 멈춘다
   MAPPINGS: |
     upstream/korean-tax-agent|kernelspaces/korean-tax-agent|.|mirror|upstream/SHA
-    plugins/korean-tax/skills/korean-tax/references|kernelspaces/korean-tax-agent|skills/tax/references|mirror|upstream/SHA
+    plugins/korean-tax/skills/korean-tax/references|kernelspaces/korean-tax-agent|skills/tax/references|mirror|upstream/SHA|patches/references.patch
 
 
 jobs:
@@ -58,7 +61,7 @@ jobs:
           changed=false
           declare -A olds
           read_pin() { case "$1" in *'#'*) node -p "require('./${1%%#*}')['${1##*#}']" ;; *) tr -d '[:space:]' < "$1" ;; esac; }
-          while IFS='|' read -r -u 3 ldir repo sub mode pin; do
+          while IFS='|' read -r -u 3 ldir repo sub mode pin patch; do
             [ -n "$ldir" ] || continue
             lic=$(gh api "repos/$repo" --jq '.license.spdx_id // "NONE"')
             if [ "$lic" != "$EXPECTED_LICENSE" ]; then
@@ -87,6 +90,12 @@ jobs:
                 rel=${f#"$ldir"/}
                 if [ -f "$src/$sub/$rel" ]; then cp -p "$src/$sub/$rel" "$f"; else removed+="- \`$f\`"$'\n'; fi
               done < <(find "$ldir" -type f -print0)
+            fi
+            if [ -n "${patch:-}" ]; then
+              if ! git apply "$patch"; then
+                echo "::error::$patch 를 $repo@${head:0:7} 복사본에 덧댈 수 없다. 보안 수정(도구를 korea-tax-law 서버에만 묶음·인용 링크 호스트 제한)이 원본 변경과 충돌한다. 패치를 손으로 갱신해야 한다."
+                exit 1
+              fi
             fi
             if [ -z "$(git status --porcelain -- "$ldir")" ] && [ -z "$removed" ]; then
               echo "$repo: 가져온 파일에 변화 없음 (기록 ${old:0:7}, 원본 HEAD ${head:0:7})"
@@ -150,7 +159,8 @@ jobs:
             fi
           }
           check "플러그인 구조 검증 (plugin.json·marketplace.json·mcp.json·SKILL.md·SHA)" node scripts/validate-plugin.mjs
-          check "어댑터 references가 원본 skills/tax/references와 같은지" diff -r upstream/korean-tax-agent/skills/tax/references plugins/korean-tax/skills/korean-tax/references
+          check "어댑터 references가 원본 skills/tax/references + patches/references.patch와 같은지" bash scripts/check-references.sh
+          check "도구 바인딩 보안 테스트 (tests/)" python3 -m unittest discover -s tests -v
 
           echo "status=$([ "$fail" = 0 ] && echo pass || echo fail)" >> "$GITHUB_OUTPUT"
           cat "$out" >> "$GITHUB_STEP_SUMMARY"
