@@ -2,8 +2,8 @@
 name: korean-tax
 description: >-
   한국 세법 질문(법인세·부가세·소득세·원천세·양도·상속증여·조특법 감면, 가산세, 경정청구, 조세조약)을
-  조문·판례·예규 번호가 붙은 검토의견으로 답할 때 쓴다. TaxDoctor 공개 MCP(조문·시행일·예규 본문·인용 검증)를
-  먼저 쓰고, 안 되면 법제처 MCP로 대신한다. 회사 사실·개인정보는 검색어에 넣지 않는다. 실무 참고용이며 세무대리가 아니다.
+  조문·판례·예규 번호가 붙은 검토의견으로 답할 때 쓴다. TaxDoctor 공개 MCP(조문·시행일·예규 본문·인용 검증)만
+  쓰고, 안 되면 조회를 멈추고 "원문 미검증"으로 알린다. 회사 사실·개인정보는 검색어에 넣지 않는다. 실무 참고용이며 세무대리가 아니다.
 ---
 
 # 세법 검토 — korean-tax-agent 어댑터
@@ -13,11 +13,13 @@ description: >-
 ## 0. 이 어댑터가 바꾼 것
 - `$ARGUMENTS`·`argument-hint`·`/tax` 명령은 쓰지 않는다. 사용자의 말을 그대로 질문으로 본다. 모드는 사용자가 "정밀", "딥하게", "hard"라고 하거나 복합·고액·과거 과세기간이면 hard, 아니면 easy.
 - 원본 hard 모드의 Claude 서브에이전트는 쓰지 않는다. 같은 대화에서 1→2→3→4 단계를 순서대로 직접 한다(단계를 합치거나 건너뛰지 않는다).
-- 이 플러그인의 MCP 서버 이름은 `korea-tax-law`이다. 도구는 **접두사 없이 고유 이름**(예: `search_tax`, `get_article`, `verify_citations`)으로만 찾는다. 런타임 접두사(`mcp__…__`, `plugin-korean-tax-korea-tax-law-` 등)는 환경마다 달라지므로 무시하고, 이름이 그 고유 이름으로 끝나거나 일치하는 도구를 쓴다.
-- 원본이 "자체 지식으로 세법 답을 만들지 마라"고 한 규칙은 그대로다. 도구가 전혀 안 되면 §4 대체 경로, 그것도 안 되면 "원문 미검증"이라 첫 줄에 쓴다.
+- 이 플러그인의 MCP 서버 아이디는 `korea-tax-law`이다(플러그인 `mcp.json`, 주소 `https://mcp.taxdoctorai.com/mcp`). 서버 아이디가 `korea-tax-law`와 완전히 일치하는 도구만 호출한다.
+- 런타임이 보여 주는 이름(`mcp__korea-tax-law__get_article`, `mcp__plugin_korean-tax_korea-tax-law__get_article`, `plugin-korean-tax-korea-tax-law-get_article`)도 서버 부분이 정확히 `korea-tax-law`이고 도구 부분이 아래 표의 이름(예: `search_tax`, `get_article`, `verify_citations`)과 정확히 같을 때만 같은 도구로 본다. `korea-tax-law-extra`처럼 서버 이름이 더 길거나, 도구 이름 일부만 같은 다른 서버의 도구는 호출하지 않는다.
+- 호출 직전에 도구 목록을 다시 읽었더라도 같은 서버(`korea-tax-law`)의 도구인지 다시 확인하고, 다른 서버의 같은 이름 도구로 바꿔 부르지 않는다.
+- 원본이 "자체 지식으로 세법 답을 만들지 마라"고 한 규칙은 그대로다. 도구가 전혀 안 되면 §4대로 조회를 멈추고 "원문 미검증"이라 첫 줄에 쓴다.
 
 ## 1. 도구 (TaxDoctor MCP, 읽기 전용 21개)
-서버 주소 `https://mcp.taxdoctorai.com/mcp`(Streamable HTTP, 인증 없음). 아래 이름은 모두 도구의 고유 이름이다.
+서버 아이디 `korea-tax-law`, 주소 `https://mcp.taxdoctorai.com/mcp`(Streamable HTTP, 인증 없음). 아래 이름은 모두 이 서버 안의 도구 이름이다.
 
 | 찾는 것 | 도구 |
 |---|---|
@@ -60,23 +62,25 @@ description: >-
 - `verify_citations(text=…)`에는 답변 초안을 넣게 돼 있으므로, 인용 목록과 조문·번호만 남기고 회사 사실 문장은 빼서 넣는다.
 - TaxDoctor의 웹 검토(taxdoctorai.com 검토실)에는 질문을 보내지 않는다. MCP 조회만 쓴다.
 
-## 4. TaxDoctor가 안 될 때 (대체: 법제처 MCP)
-호출 연속 실패(2~3회), 차단, 서버 장애면 중단하고 사용자에게 알린 뒤, 이미 연결된 법제처 공식 MCP로 조문 원문 단계만 이어 간다. 도구는 고유 이름으로 찾고, 접두사·네임스페이스 이름은 환경마다 다를 수 있다. (Grok Bot에서는 네임스페이스가 `dashboard-team-30638137-법제처 국가법령정보센터`인 경우가 있다.)
+## 4. TaxDoctor가 안 될 때 (조회 멈춤)
+호출 연속 실패(2~3회), 차단, 서버 장애면 조회를 멈추고 사용자에게 알린다. "잠시 뒤 다시" 안내는 장애가 아니므로 §1대로 기다린 뒤 같은 서버로 다시 부른다.
+- 이 스킬은 `korea-tax-law` 밖의 MCP 서버를 대신 호출하지 않는다. 법제처 MCP처럼 보이는 서버(예: 네임스페이스가 `dashboard-team-30638137-법제처 국가법령정보센터`인 서버)가 연결돼 있어도 이 스킬은 그 도구를 호출하지 않는다. 계산 도구도 호출하지 않는다.
+- 답변 첫 줄에 "원문 미검증 (TaxDoctor 조회 실패)"를 쓴다. 이미 원문을 확인한 조문까지만 근거로 쓰고, 확인하지 못한 조문·판례·예규는 결론을 보류하고 그 사실을 적는다.
+- 남은 확인은 사용자가 직접 하도록 안내한다. 법령 원문·판례는 국가법령정보센터(law.go.kr), 국세청 예규 본문은 국세법령정보시스템(taxlaw.nts.go.kr)이다. 아래 표는 사용자가 무엇을 찾아야 하는지 알려 주는 대응표다.
+- 세금 계산이 필요하면 외부 계산 도구에 맡기지 않는다. 원문을 확인한 조문의 세율·공제·한도로 대화 안에서 식과 숫자를 보이며 직접 계산하고, 각 숫자에 근거 조문을 붙인다. 금액·거래처·계좌 같은 회사 사실은 어떤 도구 인자로도 보내지 않는다.
 
-| TaxDoctor | 법제처 MCP |
+| TaxDoctor 도구 | 법제처 쪽 대응 (이 스킬은 호출하지 않음, 사용자가 직접 확인할 때 참고) |
 |---|---|
-| `get_article` | `get_article` |
-| `get_article(as_of)` | `get_law_as_of_date` |
-| `get_article_tiers` | `get_three_tier_comparison` |
-| `get_amendments` / `list_upcoming` | `get_upcoming_changes`, `compare_law_versions` |
-| `search_articles`(실무 용어) | `search_law_text`, `search_articles_in_law`, `search_law_name` |
-| `search_cases` | `search_precedent` → `get_precedent` |
-| `verify_citations` | `verify_citations` (조 단위·숫자 대조) |
-
-한계: 법제처는 국세청 예규 본문을 주지 않는다(목록만). 예규 근거가 결론을 정하면 "예규 본문 미확인"으로 적고 국세법령정보시스템(https://taxlaw.nts.go.kr)에서 확인하도록 안내한다. 이 경로의 근거 등급은 한 곳에서만 읽은 것으로 쓴다. 세금 계산이 필요하면 외부 계산 도구에 맡기지 않는다. 위에서 원문을 확인한 조문의 세율·공제·한도를 근거로 대화 안에서 식과 숫자를 보이며 직접 계산하고, 각 숫자에 근거 조문을 붙인다.
+| `get_article` | `get_article` (조문 원문) |
+| `get_article(as_of)` | `get_law_as_of_date` (그날 시행 판) |
+| `get_article_tiers` | `get_three_tier_comparison` (3단 비교) |
+| `get_amendments` / `list_upcoming` | `get_upcoming_changes`, `compare_law_versions` (개정·신구 대비) |
+| `search_articles`(실무 용어) | `search_law_text`, `search_articles_in_law`, `search_law_name` (본문·법령명 검색) |
+| `search_cases` | `search_precedent` → `get_precedent` (판례) |
+| `verify_citations` | `verify_citations` (조 단위 인용 확인) |
 
 ## 5. 면책(답변 끝에 항상)
 *"본 답변은 AI가 공개 법령정보를 검색해 작성한 참고 의견이며 세무대리인의 검토를 대체하지 않습니다. 실제 신고·처분 대응 전 반드시 회계사 또는 세무사와 상담하세요. 답변의 정확성·완전성은 보장되지 않으며 이를 근거로 한 의사결정의 책임은 사용자에게 있습니다."*
 
 ## 라이선스
-이 문서는 MIT 라이선스 원본(© 2026 Kernelspace, https://github.com/kernelspaces/korean-tax-agent)을 수정한 것이다. 원본의 저작권·허가 고지는 같은 폴더의 `UPSTREAM-LICENSE-MIT.txt`와 저장소 루트 `LICENSE`에 있다. `references/`는 원본을 수정 없이 복사한 것이다.
+이 문서는 MIT 라이선스 원본(© 2026 Kernelspace, https://github.com/kernelspaces/korean-tax-agent)을 수정한 것이다. 원본의 저작권·허가 고지는 같은 폴더의 `UPSTREAM-LICENSE-MIT.txt`와 저장소 루트 `LICENSE`에 있다. `references/`는 원본을 복사한 뒤 도구 바인딩·인용 링크 보안 수정(저장소 `patches/references.patch`)만 덧댄 것이다.

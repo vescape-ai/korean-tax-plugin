@@ -1,0 +1,46 @@
+diff --git a/plugins/korean-tax/skills/korean-tax/references/answer-generation.md b/plugins/korean-tax/skills/korean-tax/references/answer-generation.md
+index 7a16389..aadef2e 100644
+--- a/plugins/korean-tax/skills/korean-tax/references/answer-generation.md
++++ b/plugins/korean-tax/skills/korean-tax/references/answer-generation.md
+@@ -188,7 +188,9 @@
+ - **답변 말미에 `**인용 근거**` 목록을 붙인다** — 본문에 인용한 근거만, 제목과
+   출처 링크(확보된 경우)를 한 줄씩. 인용하지 않은 검색 결과는 넣지 않는다.
+   링크는 근거의 `source_url`(검색 응답에 실린 링크 — 판례·해석례 원문 주소, 세법 조문의
+-  3단보기 주소, 참조 법령의 법제처 주소)을 그대로 쓴다. 조문 번호로 law.go.kr 주소를
++  3단보기 주소, 참조 법령의 법제처 주소)을 쓴다.
++  허용 호스트(taxdoctorai.com, law.go.kr, taxlaw.nts.go.kr)가 아니면 인용 목록에 넣지 않는다.
++  https가 아니거나, 호스트가 이 도메인이나 그 하위 도메인이 아니면(비슷한 이름, @가 든 주소, 다른 주소로 넘기는 링크 포함) 링크 없이 제목만 적는다. 조문 번호로 law.go.kr 주소를
+   짐작해 만들지 않는다 — 개정·조문 이동으로 어긋날 수 있다. 응답에 없으면 링크를
+   지어내지 않고 제목만 적는다. 과거 시행본은 현행 화면 링크를 붙이지 않는다.
+ - 아래 예시들의 판례·문서번호는 **표기 형식을 보이기 위한 것**이다. 실제 답변에는
+diff --git a/plugins/korean-tax/skills/korean-tax/references/fact-check.md b/plugins/korean-tax/skills/korean-tax/references/fact-check.md
+index 9924097..ea4fce7 100644
+--- a/plugins/korean-tax/skills/korean-tax/references/fact-check.md
++++ b/plugins/korean-tax/skills/korean-tax/references/fact-check.md
+@@ -40,7 +40,7 @@ possible_mismatch}` 형태다. `retrieval`이 `graph`면 조문과 검증된 인
+ 4. **논리 비약 점검**: "정의 조문이 있다 → 따라서 이 사안은 ~이다" 같은 중간 논증
+    누락을 note에 명시.
+ 5. **인용 실존·시점 검증**: 채택된 근거의 조문·판례·문서번호를 한 덩어리 텍스트로
+-   모아 TaxDoctor 세법 MCP의 `verify_citations`(도구 이름이 그렇게 끝나는 것)에 한 번
++   모아 TaxDoctor 세법 MCP의 `verify_citations`(서버 아이디가 `korea-tax-law`와 정확히 일치하는 서버의 것만)에 한 번
+    넣는다. 번호가 실제로 있는지만 보는 도구다 — 내용 일치는 `original_text`로 직접 본다.
+    - `not_found`·`title_check: mismatch` → 그 근거의 strength를 낮추고 note에 기록
+    - `current_number`·`moved_hint` → 옛 번호이거나 최근 번호가 옮겨진 조문. note에 현행 번호 병기
+diff --git a/plugins/korean-tax/skills/korean-tax/references/source-search.md b/plugins/korean-tax/skills/korean-tax/references/source-search.md
+index 2207aed..d502bd4 100644
+--- a/plugins/korean-tax/skills/korean-tax/references/source-search.md
++++ b/plugins/korean-tax/skills/korean-tax/references/source-search.md
+@@ -30,9 +30,10 @@
+ ## 2. 도구 사용법 — TaxDoctor 세법 MCP
+ 
+ 검색은 **korea-tax-law**(TaxDoctor 세법 그래프 DB, `https://mcp.taxdoctorai.com/mcp`, 읽기 전용)로
+-한다. 서버 이름 없이 적은 도구는 모두 이 서버의 것이다. 도구 접두사는 설치 방식마다
+-다르므로(`mcp__korea-tax-law__…`, `mcp__plugin_<플러그인 이름>_korea-tax-law__…`,
+-`mcp__claude_ai_…__…`) **도구 이름 끝**으로 찾는다.
++한다. 서버 이름 없이 적은 도구는 모두 이 서버의 것이다.
++서버 아이디가 `korea-tax-law`와 완전히 일치하는 도구만 호출한다.
++표시 형식(`mcp__korea-tax-law__…`, `mcp__plugin_<플러그인 이름>_korea-tax-law__…`)이 달라도 서버 부분이 정확히 `korea-tax-law`이고
++도구 부분이 아래 이름과 정확히 같아야 한다. 이름 일부만 같은 다른 서버의 도구는 호출하지 않는다.
+ 
+ **원칙: 쟁점별 자료 수집은 `search_tax`가 1차다.** 출발 조문에서 위임(법률 → 시행령 →
+ 시행규칙)을 최대 2단계 따라가며 판례·결정례·해석례·참조 조문·별표·부칙 적용근거를 한 번에

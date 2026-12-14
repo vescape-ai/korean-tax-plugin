@@ -43,11 +43,11 @@ TaxDoctor 방침에 따르면 `search_articles`의 **실무 용어 검색**은 �
 
 직접 도구를 호출할 때도 같은 규칙을 지킨다.
 
-## TaxDoctor가 안 될 때 (법제처 MCP)
+## TaxDoctor가 안 될 때
 
-호출이 연속 실패하거나 차단·장애면 사용자에게 알린 뒤, 이미 연결된 **법제처 공식 MCP**(법령 원문·판례)로 조문 조회만 이어 간다. 법제처는 **국세청 예규 본문을 주지 않는다.** 예규가 결론을 가르면 "예규 본문 미확인"으로 적고 [국세법령정보시스템](https://taxlaw.nts.go.kr)에서 확인하도록 안내한다.
+호출이 연속 실패하거나 차단·장애면 조회를 멈추고 사용자에게 알린다. 스킬은 `mcp.json`에 선언한 `korea-tax-law` 서버의 도구만 부르고, 다른 MCP 서버(법제처 MCP 포함)나 계산 도구로 대신하지 않는다. 답변 첫 줄에 "원문 미검증"을 적고, 남은 확인은 국가법령정보센터(law.go.kr)와 [국세법령정보시스템](https://taxlaw.nts.go.kr)에서 사용자가 직접 하도록 안내한다.
 
-도구 대응과 세부 규칙은 스킬 `SKILL.md` §4를 따른다.
+세부 규칙은 스킬 `SKILL.md` §4를 따른다.
 
 ## 원본 갱신
 
@@ -55,7 +55,7 @@ TaxDoctor 방침에 따르면 `search_articles`의 **실무 용어 검색**은 �
 
 1. 원본 저장소를 받아 새 커밋을 고른다.
 2. `.git`을 빼고 `upstream/korean-tax-agent/`를 교체하고 `upstream/SHA`와 `UPSTREAM.md`의 SHA를 고친다.
-3. `references/`가 바뀌었으면 수정 없이 다시 복사한다.
+3. `references/`가 바뀌었으면 다시 복사하고 `patches/references.patch`(도구 바인딩 보안 수정)를 덧댄다. 덧대기가 충돌하면 패치를 손으로 갱신한다.
 4. 어댑터 `SKILL.md`는 덮어쓰지 않고, 필요한 규칙 변경만 손으로 반영한다.
 
 ## 저장소 구조
@@ -66,7 +66,7 @@ plugins/korean-tax/
   .cursor-plugin/plugin.json
   mcp.json                               # korea-tax-law → TaxDoctor MCP
   skills/korean-tax/SKILL.md             # 어댑터
-  skills/korean-tax/references/          # 원본 참고 문서 (수정 없음)
+  skills/korean-tax/references/          # 원본 참고 문서 (보안 패치만 덧댐)
 upstream/korean-tax-agent/               # 원본 통째 복사 (수정 없음)
 UPSTREAM.md
 LICENSE
