@@ -6,7 +6,7 @@
 
 - 저장소: https://github.com/kernelspaces/korean-tax-agent
 - 라이선스: MIT, © 2026 Kernelspace (`upstream/korean-tax-agent/LICENSE`)
-- 기준 커밋: `c28bd905bf32b8506b00c5b0914a2104f409ba0f` (2026-11-18 07:03 KST, v2.1.0)
+- 기준 커밋: `c28bd905bf32b8506b00c5b0914a2104f409ba0f` (2026-12-22 16:00 KST, v2.1.1)
 - SHA 파일: `upstream/SHA` (위 커밋과 같아야 한다)
 - MCP 서버는 이 저장소에 없다. 원격 주소는 `https://mcp.taxdoctorai.com/mcp` (TaxDoctor, 인증 없음)이다.
 
