@@ -126,7 +126,6 @@ DB입니다. 세법과 따로 표시된 비세법 참조 법령과 조정대상�
 korean-tax-agent/
 ├── .claude-plugin/
 │   ├── plugin.json           # 플러그인 매니페스트
-│   ├── icon.png              # 목록 아이콘 (TaxDoctor)
 │   └── marketplace.json      # Claude Code 마켓플레이스 정의
 ├── .mcp.json                 # 원격 MCP 서버 하나 (플러그인을 켜면 연결)
 └── skills/
@@ -141,6 +140,7 @@ korean-tax-agent/
 
 ## 버전
 
+- **v2.1.1** — Claude 디렉터리 정책에 맞춰 README 정리(문의 칸의 바깥 홍보 링크와 그림 파일 언급을 뺌)
 - **v2.1.0** — Claude 디렉터리 접수용 정리. 지금 MCP 서버의 도구 20개 스키마에 맞춤(약칭+조번호
   즉답·AI 관련도 순위, `get_article` 기준일 판, `get_amendments`, `get_article_tiers`, 비세법 참조
   법령, 조정대상지역 이력). 원본 파이프라인 지침의 최근 규칙 반영(사실관계·방향 고정, 기한 질문의
@@ -156,8 +156,6 @@ korean-tax-agent/
 
 연결이 안 되거나 결과가 이상하면 **hello@kernelspace.io**로 알려 주세요. 쓰신 질문과 받은 답을
 함께 보내 주시면 빨리 확인할 수 있습니다.
-
-TaxDoctor 를 쓴 사례와 질문은 재무 · 회계 · 세무 실무자 1,200명 넘게 모인 카카오톡 [재무 AI 오픈채팅방](https://open.kakao.com/o/gAUK185h)에서도 나눠요. TaxDoctor MCP 를 Claude 에 연결해 쓰는 영상은 유튜브 [AI CFO Lab](https://www.youtube.com/@AICFOLab)에 있어요.
 
 ## 면책
 
