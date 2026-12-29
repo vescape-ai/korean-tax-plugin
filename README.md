@@ -30,6 +30,29 @@ Cursor 팀 마켓플레이스용 공개 플러그인이다. 한국 세법 질문
 
 업데이트: 자동 새로고침이 켜져 있으면 추적 중인 브랜치에 push될 때(대략 10분에 한 번) 다시 색인된다. 꺼져 있으면 대시보드에서 **Refresh**를 누른다. 이미 실행 중인 에이전트는 시작 당시 버전을 유지하므로, 새 버전을 쓰려면 에이전트를 새로 시작한다.
 
+## 설치 (Claude Code · Codex CLI)
+
+### Claude Code
+
+```text
+/plugin marketplace add vescape-ai/korean-tax-plugin
+/plugin install korean-tax@korean-tax-plugin
+```
+
+```bash
+claude plugin marketplace add vescape-ai/korean-tax-plugin
+claude plugin install korean-tax@korean-tax-plugin
+```
+
+### Codex CLI
+
+```bash
+codex plugin marketplace add vescape-ai/korean-tax-plugin
+codex plugin add korean-tax@korean-tax-plugin
+```
+
+Codex CLI 안에서 `/plugins`로 설치할 수도 있으며, 설치 후 새 세션을 시작한다. 스킬과 `korea-tax-law` 공개 HTTP MCP가 추가 설정 없이 그대로 동작한다.
+
 ## 개인정보·회사정보 규칙
 
 TaxDoctor 방침에 따르면 `search_articles`의 **실무 용어 검색**은 검색어와 후보 조문 일부가 외부 순위 서비스(TypeSafe AI, 미국)로 나갈 수 있다. 조번호로 직접 조회하는 경로는 그 호출이 없다고 적혀 있다.
